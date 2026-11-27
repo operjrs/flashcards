@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flashcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet study workspace, calm and fast, like a Notion page
+   IDEA: a notebook page of cards; the card you are studying is the one object on screen
+   PICTURE: the flashcard itself in study, the editable card table in decks
+   COLOUR and TYPE: white paper, warm grey ink, one blue accent; Inter throughout
+   LAYOUT: grey sidebar of decks, centred 860px page, stacks under 760px */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#191919);--side:light-dark(#f7f7f5,#202020);--ink:light-dark(#37352f,#e3e2e0);
+--mute:light-dark(#787774,#9b9a97);--faint:light-dark(#a5a29b,#6f6e69);--line:light-dark(#e9e9e7,#2f2f2f);
+--hov:light-dark(rgba(55,53,47,.06),rgba(255,255,255,.06));--card:light-dark(#ffffff,#202020);
+--acc:light-dark(#2383e2,#529cca);--accbg:light-dark(#e7f3f8,#1f3340);
+--red:light-dark(#d44c47,#e5766f);--org:light-dark(#cb7b37,#e0975b);--grn:light-dark(#448361,#62a87c);
+--shadow:light-dark(0 1px 2px rgba(15,15,15,.06),0 1px 2px rgba(0,0,0,.3))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);border-right:1px solid var(--line);padding:12px 8px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:9px;padding:6px 10px 12px;font-weight:600}
+.logo{width:22px;height:22px;border-radius:5px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:12px;font-weight:700}
+.nav{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;text-align:left;padding:0 10px;min-height:32px;border-radius:6px;color:var(--mute);font-weight:500}
+.nav:hover{background:var(--hov)}.nav.on{background:var(--hov);color:var(--ink)}
+.nav svg{width:16px;height:16px;flex:none}
+.nav .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec{font-size:12px;color:var(--faint);font-weight:600;padding:14px 10px 4px}
+.dot{width:9px;height:9px;border-radius:3px;flex:none;background:hsl(var(--h) 55% 58%)}
+.badge{font-size:12px;color:var(--mute);background:var(--hov);border-radius:10px;padding:0 7px;line-height:19px}
+.foot{margin-top:auto;padding:12px 10px 4px;font-size:12px;color:var(--faint);display:flex;gap:7px;align-items:center}
+.acct{font-size:12px;color:var(--faint);padding:0 10px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.acct button{background:none;border:0;color:var(--faint);text-decoration:underline;cursor:pointer;font:inherit;padding:0}.acct .em{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+.auth{max-width:380px;margin:9vh auto 0}.auth .field{width:100%;margin:6px 0}.auth .err{color:var(--red,#c4554d);font-size:13px;min-height:18px;margin-top:6px}.auth .sw{background:none;border:0;color:var(--acc,#2f6fde);cursor:pointer;font:inherit;padding:0}
+.foot i{width:7px;height:7px;border-radius:50%;background:var(--grn)}.foot.warn i{background:var(--org)}
+main{min-width:0}
+.top{display:none}
+.page{max-width:860px;margin:0 auto;padding:56px 48px 120px}
+.title{font-size:40px;line-height:1.1;font-weight:700;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+.title-in{width:100%;border:0;background:none;font-size:40px;line-height:1.15;font-weight:700;padding:0;margin:0 0 6px;outline:none;letter-spacing:-.01em}
+.title-in::placeholder{color:var(--faint)}
+.sub{color:var(--mute);margin:0 0 22px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 28px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:6px;min-height:36px;padding:0 13px;font-weight:500;display:inline-flex;align-items:center;gap:7px;box-shadow:var(--shadow)}
+.btn:hover:not(:disabled){background:var(--hov)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.pri:hover:not(:disabled){filter:brightness(1.07);background:var(--acc)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn svg{width:15px;height:15px}
+.btn.ghost{border-color:transparent;box-shadow:none;background:none;color:var(--mute)}
+.btn.danger{color:var(--red)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tab{border:0;background:none;padding:8px 10px;color:var(--mute);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;min-height:40px}
+.tab.on{color:var(--ink);border-color:var(--ink)}.tab:hover{color:var(--ink)}
+.search{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:7px 10px;font-size:16px;margin-bottom:10px}
+.tbl{border-top:1px solid var(--line)}
+.th,.tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 96px 40px;border-bottom:1px solid var(--line)}
+.th span{font-size:13px;color:var(--mute);padding:7px 10px;border-right:1px solid var(--line)}
+.th span:last-child,.tr>:last-child{border-right:0}
+.cell{padding:8px 10px;border-right:1px solid var(--line);cursor:text;min-height:40px}
+.cell:hover{background:var(--hov)}
+.cell.editing{padding:0;background:var(--accbg);box-shadow:inset 0 0 0 2px var(--acc)}
+.ed{display:block;width:100%;border:0;background:transparent;resize:none;padding:8px 10px;font-size:15px;line-height:1.55;outline:none;overflow:hidden}
+.imgbar{display:flex;gap:4px;padding:0 6px 6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:5px;font-size:12px;padding:2px 8px;color:var(--mute)}
+.chip:hover{color:var(--ink)}
+.ph{color:var(--faint)}
+.when{font-size:13px;color:var(--mute);padding:9px 10px;border-right:1px solid var(--line);white-space:nowrap}
+.when.due{color:var(--red)}.when.new{color:var(--acc)}
+.acts{display:grid;place-items:center}
+.ic{border:0;background:none;width:32px;height:32px;border-radius:6px;display:grid;place-items:center;color:var(--faint);opacity:0}
+.tr:hover .ic,.ic:focus-visible{opacity:1}.ic:hover{background:var(--hov);color:var(--red)}
+.ic svg{width:15px;height:15px}
+.addrow{width:100%;text-align:left;border:0;background:none;color:var(--mute);padding:9px 10px;min-height:40px;border-bottom:1px solid var(--line)}
+.addrow:hover{background:var(--hov)}
+.rt{white-space:pre-wrap;overflow-wrap:anywhere}
+.rt mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
+.cimg{display:block;max-width:100%;max-height:160px;border-radius:6px;margin-top:6px;border:1px solid var(--line)}
+.fc .cimg{max-height:280px;margin:14px auto 0}
+.list{border-top:1px solid var(--line);margin-bottom:36px}
+.item{display:flex;align-items:center;gap:12px;padding:0 10px;min-height:46px;border-bottom:1px solid var(--line);cursor:pointer}
+.item:hover{background:var(--hov)}
+.item .nm{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{color:var(--mute);font-size:13px;white-space:nowrap}
+.pill{font-size:12px;border-radius:4px;padding:1px 7px;background:var(--hov);color:var(--mute);white-space:nowrap}
+.pill.due{background:light-dark(#fbe4e4,#3e2525);color:var(--red)}
+.help{color:var(--mute);font-size:14px;border:1px solid var(--line);border-radius:8px;padding:14px 16px;background:var(--side)}
+.help b{color:var(--ink);font-weight:600}.help code{font-size:13px;background:var(--hov);padding:1px 5px;border-radius:4px}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:32px;text-align:center;color:var(--mute);margin-bottom:32px}
+.inl{display:flex;gap:8px;max-width:420px;margin:14px auto 0}
+.field{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 10px;font-size:16px;line-height:1.5}
+textarea.field{resize:vertical;min-height:84px}
+label.lb{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:14px 0 5px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.prev{border:1px solid var(--line);border-radius:8px;padding:14px 16px;background:var(--side);margin:16px 0}
+.prev h4{margin:0 0 6px;font-size:12px;color:var(--faint);font-weight:600}
+.prev .rt+h4{margin-top:12px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.hint{color:var(--faint);font-size:13px}
+.ptable{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
+.ptable td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+.err{color:var(--red);font-size:13px}
+/* folders */
+.frow{display:flex;align-items:center}
+.frow .nav{flex:1;width:auto;padding-left:4px}
+.chev{border:0;background:none;width:24px;height:32px;display:grid;place-items:center;color:var(--faint);border-radius:6px;flex:none;padding:0;margin-left:2px}
+.chev:hover{background:var(--hov)}
+.chev svg{width:11px;height:11px;transition:transform .15s}
+.chev.open svg{transform:rotate(90deg)}
+.nav.sub-d{padding-left:34px}
+.crumb{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:14px;border:0;background:none;padding:0 0 10px;min-height:28px}
+.crumb:hover{color:var(--ink)}.crumb svg{width:15px;height:15px}
+.fsec{margin:28px 0 8px}.fsec h2{font-size:15px;margin:0;font-weight:600;color:var(--mute)}
+.item svg.fi{width:17px;height:17px;flex:none;color:var(--mute)}
+/* study */
+.stage{max-width:680px;margin:0 auto;padding:28px 24px 80px}
+.shead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.shead .grow{flex:1;color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{height:3px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:26px}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:light-dark(0 4px 18px rgba(15,15,15,.07),0 4px 18px rgba(0,0,0,.35));min-height:min(340px,52vh);padding:clamp(24px,5vw,44px);display:flex;flex-direction:column;justify-content:center;text-align:center}
+.face{font-size:clamp(19px,2.6vw,24px);line-height:1.45}
+.fc hr{border:0;border-top:1px solid var(--line);margin:24px 0;width:100%}
+.face.back{font-size:clamp(17px,2.2vw,20px)}
+.reveal{animation:rv .25s ease-out}
+@keyframes rv{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.reveal{animation:none}.prog i{transition:none}}
+.tag{font-size:12px;color:var(--faint);margin-bottom:14px}
+.grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:20px}
+.g{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:10px 4px;min-height:58px;font-weight:600;box-shadow:var(--shadow)}
+.g:hover{background:var(--hov)}
+.g small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.g1{color:var(--red)}.g2{color:var(--org)}.g3{color:var(--grn)}.g4{color:var(--acc)}
+.show{width:100%;margin-top:20px;min-height:52px;font-size:16px;justify-content:center}
+.keys{text-align:center;margin-top:14px}
+.big{font-size:52px;font-weight:700;line-height:1;margin:8px 0}
+.done{text-align:center;padding:40px 0}
+.opts{display:grid;gap:8px;margin-top:20px}
+.opt{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:12px 14px;text-align:left;min-height:50px;box-shadow:var(--shadow);display:flex;gap:10px}
+.opt:hover:not(:disabled){background:var(--hov)}
+.opt .k{color:var(--faint);font-size:13px;flex:none;padding-top:2px}
+.opt.ok{border-color:var(--grn);background:light-dark(#edf3ec,#1f2d24)}
+.opt.bad{border-color:var(--red);background:light-dark(#fbe4e4,#3e2525)}
+.opt:disabled{cursor:default}
+.res{margin-top:16px;padding:12px 14px;border-radius:8px;font-size:15px}
+.res.ok{background:light-dark(#edf3ec,#1f2d24)}.res.bad{background:light-dark(#fbe4e4,#3e2525)}
+.res b{display:block;margin-bottom:4px}
+.banner{background:light-dark(#fbf3db,#3a321c);color:var(--ink);font-size:14px;padding:9px 14px;border-radius:8px;margin-bottom:22px}
+/* modal + toast */
+.scrim{position:fixed;inset:0;background:rgba(15,15,15,.45);display:none;place-items:center;padding:16px;z-index:40}
+.scrim.on{display:grid}
+.modal{background:var(--bg);border-radius:12px;width:min(460px,100%);max-height:90vh;overflow:auto;padding:22px 22px 18px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.modal h3{margin:0 0 4px;font-size:18px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:light-dark(#2f2e2b,#3f3f3d);color:#fff;border-radius:8px;padding:9px 14px;font-size:14px;display:none;align-items:center;gap:14px;z-index:50;max-width:calc(100vw - 32px)}
+.toast.on{display:flex}.toast button{border:0;background:none;color:#8fc6ff;font-weight:600;padding:4px}
+@media(max-width:760px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ aside{position:fixed;left:0;top:0;bottom:0;width:270px;z-index:30;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.2)}
+ aside.open{transform:none}
+ .top{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:20}
+ .top b{font-weight:600}
+ .page{padding:26px 18px 100px}
+ .title,.title-in{font-size:32px}
+ .th{display:none}
+ .tr{grid-template-columns:minmax(0,1fr) 40px;grid-template-areas:"f a" "b a" "w a"}
+ .tr>.cell:nth-child(1){grid-area:f;border-right:0}.tr>.cell:nth-child(2){grid-area:b;border-right:0;border-top:1px dashed var(--line)}
+ .tr .when{grid-area:w;border-right:0;padding-top:0}.tr .acts{grid-area:a}.ic{opacity:1}
+ .grid2{grid-template-columns:minmax(0,1fr)}
+ .stage{padding:18px 16px 60px}
+ .grades{gap:6px}
+ .item .meta{display:none}
+}
+</style>
+<script>
+window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']],processEscapes:true},
+ svg:{fontCache:'global'},options:{enableMenu:false},
+ startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>document.dispatchEvent(new Event('mj-ready')))}}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<div class="app">
+ <aside id="side">
+  <div class="brand"><span class="logo">F</span>Flashcards</div>
+  <button class="nav" data-act="home" id="navHome"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 7 8 2.5 13.5 7v6.5h-4v-4h-3v4h-4z"/></svg><span class="nm">Home</span></button>
+  <button class="nav" data-act="study" data-id="all"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><path d="M5 1.8v3M11 1.8v3M2.5 7h11"/></svg><span class="nm">Study all due</span><span class="badge" id="todayN"></span></button>
+  <div class="sec">Folders</div>
+  <div id="decklist"></div>
+  <button class="nav" data-act="newfolder"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg><span class="nm">New folder</span></button>
+  <button class="nav" data-act="newdeck"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg><span class="nm">New deck</span></button>
+  <div class="foot" id="status"><i></i><span>Loading…</span></div>
+  <div class="acct" id="acct"></div>
+ </aside>
+ <main>
+  <div class="top"><button class="ic" style="opacity:1;color:var(--ink)" data-act="menu" aria-label="Open decks menu"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg></button><b>Flashcards</b></div>
+  <div id="main"></div>
+ </main>
+</div>
+<div class="scrim" id="scrim"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn" hidden></button></div>
+<input type="file" id="file" accept="image/*" hidden>
+<input type="file" id="jsonfile" accept="application/json,.json" hidden>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5,MIN=6e4,LS='fc-local-v1';
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const I={trash:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg>',
+ back:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3 5 8l5 5"/></svg>',
+ folder:'<svg class="fi" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3H6l1.5 1.5h5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"/></svg>',
+ dots:'<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="12.5" cy="8" r="1.3"/></svg>'};
+const S={docs:new Map(),mode:'loading',loaded:false,view:{name:'home'},tab:'cards',search:'',editing:null,nextEdit:null,
+ assets:null,sess:null,quiz:null,draft:{front:'',back:'',fImg:null,bImg:null},pending:false,status:'Connecting…'};
+S.closed=(()=>{try{return new Set(JSON.parse(localStorage.getItem('fc-closed')||'[]'))}catch(e){return new Set()}})();
+const SB_URL='https://sdxfvnqrcmpmzrecyqph.supabase.co',SB_KEY='sb_publishable_DHDrYvLHQQ7nB4WMjDlMQw_YYx_-3xk';
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
+let me=null,chan=null;const chains=new Map(),lastWrite=new Map();
+
+/* ---------- data ---------- */
+const decks=()=>[...S.docs.values()].filter(d=>d.kind==='deck').sort((a,b)=>(a.created||0)-(b.created||0));
+const folders=()=>[...S.docs.values()].filter(d=>d.kind==='folder').sort((a,b)=>(a.created||0)-(b.created||0));
+const isGroup=id=>id==='all'||String(id).startsWith('f:');
+function scope(id){
+ if(id==='all')return new Set(decks().map(d=>d.id));
+ if(String(id).startsWith('f:')){const f=id.slice(2);return new Set(decks().filter(d=>d.folder===f).map(d=>d.id))}
+ return new Set([id]);
+}
+const cardsOf=id=>{const sc=scope(id);return [...S.docs.values()].filter(d=>d.kind==='card'&&sc.has(d.deck)).sort((a,b)=>(a.created||0)-(b.created||0))};
+const isNew=c=>!c.state||c.state==='new';
+const t0=()=>{const d=new Date();d.setHours(0,0,0,0);return +d};
+function counts(id){
+ if(isGroup(id)){const r={total:0,due:0,nw:0,newAvail:0};for(const d of scope(id)){const c=counts(d);for(const k in r)r[k]+=c[k]}return r}
+ const d=S.docs.get(id),cs=cardsOf(id),now=Date.now(),s=t0();let due=0,nw=0,seen=0;
+ for(const c of cs){if(isNew(c))nw++;else if(c.due<=now)due++;if(c.first>=s)seen++}
+ const lim=d&&Number.isFinite(+d.newPerDay)?+d.newPerDay:20;
+ return {total:cs.length,due,nw,newAvail:Math.max(0,Math.min(nw,lim-seen))};
+}
+const clean=o=>{const r={...o};delete r.id;return r};
+function put(doc){S.docs.set(doc.id,doc);persist(doc.id,clean(doc))}
+function del(id){S.docs.delete(id);persist(id,null)}
+function persist(id,data){
+ if(S.mode!=='sync'){saveLocal();return}
+ setStatus('Saving…');
+ const ts=new Date().toISOString();lastWrite.set(id,ts);
+ const p=(chains.get(id)||Promise.resolve()).then(async()=>{
+  const r=data?await sb.from('docs').upsert({user_id:me,id,data,updated_at:ts},{onConflict:'user_id,id'}):await sb.from('docs').delete().eq('user_id',me).eq('id',id);
+  if(r.error)throw r.error}).then(()=>{
+  if(chains.get(id)===p)chains.delete(id);if(!chains.size)setStatus('Synced')},e=>{
+  if(chains.get(id)===p)chains.delete(id);setStatus('Some changes not saved',1);
+  toast('A change couldn’t be saved. Check your connection.')});
+ chains.set(id,p);
+}
+async function importDocs(arr){
+ for(const d of arr)S.docs.set(d.id,{...d});
+ if(S.mode!=='sync'){saveLocal();return}
+ setStatus('Saving…');const ts=new Date().toISOString();
+ for(let i=0;i<arr.length;i+=400){
+  const rows=arr.slice(i,i+400).map(d=>{lastWrite.set(d.id,ts);return {user_id:me,id:d.id,data:clean(d),updated_at:ts}});
+  const r=await sb.from('docs').upsert(rows,{onConflict:'user_id,id'});
+  if(r.error){setStatus('Some changes not saved',1);throw r.error}
+ }
+ setStatus('Synced');
+}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify([...S.docs.values()]))}catch(e){}}
+function loadLocal(){try{const a=JSON.parse(localStorage.getItem(LS)||'[]');S.docs=new Map(a.map(d=>[d.id,d]))}catch(e){}}
+function newCard(deck,front,back,extra){return {id:uid('c_'),kind:'card',deck,front:front||'',back:back||'',fImg:null,bImg:null,created:Date.now(),state:'new',due:0,ivl:0,ease:2.5,reps:0,lapses:0,...extra}}
+
+/* ---------- spaced repetition (Anki-style SM-2) ---------- */
+function sched(c,g){
+ const now=Date.now();let ease=c.ease||2.5,ivl=c.ivl||0;
+ if(c.state!=='review'){
+  if(g===1)return{state:'learn',ivl:0,ease,due:now+MIN};
+  if(g===2)return{state:'learn',ivl:0,ease,due:now+6*MIN};
+  if(g===3)return{state:'review',ivl:1,ease,due:now+DAY};
+  return{state:'review',ivl:4,ease:ease+.15,due:now+4*DAY};
+ }
+ if(g===1)return{state:'learn',ivl:0,ease:Math.max(1.3,ease-.2),due:now+10*MIN,lapse:1};
+ if(g===2){ivl=Math.max(ivl+1,Math.round(ivl*1.2));ease=Math.max(1.3,ease-.15)}
+ else if(g===3)ivl=Math.max(ivl+1,Math.round(ivl*ease));
+ else{ivl=Math.max(ivl+2,Math.round(ivl*ease*1.3));ease+=.15}
+ ivl=Math.min(ivl,3650);
+ return{state:'review',ivl,ease,due:now+ivl*DAY};
+}
+function span(ms){const m=ms/MIN;if(m<60)return Math.max(1,Math.round(m))+'m';const h=m/60;if(h<24)return Math.round(h)+'h';const d=h/24;
+ if(d<30)return Math.round(d)+'d';if(d<365)return (d/30).toFixed(1).replace('.0','')+'mo';return (d/365).toFixed(1).replace('.0','')+'y'}
+function when(c){if(isNew(c))return['New','new'];const ms=c.due-Date.now();return ms<=0?['Due now','due']:['in '+span(ms),'']}
+
+/* ---------- formatting ---------- */
+function rich(s){return esc(s).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>')}
+const okId=id=>typeof id==='string'&&/^[0-9a-f-]{36}\/[A-Za-z0-9_-]{6,80}\.[a-z]{3,4}$/.test(id);
+const img=id=>okId(id)?`<img class="cimg" src="${SB_URL}/storage/v1/object/public/images/${id}" alt="" loading="lazy">`:'';
+function hue(id){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))%360;return h}
+function tex(el){if(!el||!window.MathJax||!MathJax.typesetPromise)return;if(!/\$|\\\(|\\\[/.test(el.textContent))return;
+ try{MathJax.typesetClear([el])}catch(e){}MathJax.typesetPromise([el]).catch(()=>{})}
+document.addEventListener('mj-ready',()=>tex($('#main')));
+const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/\*\*/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.from({length:n+1},(_,i)=>i);
+ for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[n]}
+function matches(given,answer){const g=norm(given);if(!g)return false;
+ const alts=[answer,...String(answer).split(/\s*(?:;|\/|\n|\bor\b)\s*/)].map(norm).filter(Boolean);
+ return alts.some(a=>a===g||(a.length>4&&lev(g,a)<=Math.floor(a.length*.15)))}
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- ui helpers ---------- */
+function setStatus(t,warn){S.status=t;const el=$('#status');el.className='foot'+(warn?' warn':'');el.querySelector('span').textContent=t}
+let tt;function toast(msg,label,fn){const t=$('#toast'),b=$('#toastBtn');$('#toastMsg').textContent=msg;b.hidden=!label;b.textContent=label||'';
+ b.onclick=()=>{t.classList.remove('on');fn&&fn()};t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),label?6000:3000)}
+function modal(html){$('#modal').innerHTML=html;$('#scrim').classList.add('on');tex($('#modal'))}
+function closeModal(){$('#scrim').classList.remove('on')}
+$('#scrim').addEventListener('mousedown',e=>{if(e.target.id==='scrim')closeModal()});
+const typing=()=>{const a=document.activeElement;return a&&a.closest&&a.closest('#main')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)};
+function render(){renderSide();if(typing()){S.pending=true;return}renderMain()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending&&!typing()){S.pending=false;renderMain()}},0));
+function go(v){S.view=v;$('#side').classList.remove('open');S.editing=null;renderSide();renderMain();window.scrollTo(0,0)}
+
+/* ---------- sidebar ---------- */
+function deckBtn(d,v,cls){const c=counts(d.id),n=c.due+c.newAvail;
+ return `<button class="nav ${cls||''} ${v.name==='deck'&&v.deck===d.id?'on':''}" data-act="open" data-id="${esc(d.id)}"><span class="dot" style="--h:${hue(d.id)}"></span><span class="nm">${esc(d.name||'Untitled')}</span>${n?`<span class="badge">${n}</span>`:''}</button>`}
+function renderSide(){
+ const v=S.view,fs=folders(),ds=decks(),ids=new Set(fs.map(f=>f.id)),loose=ds.filter(d=>!d.folder||!ids.has(d.folder));
+ const fh=fs.map(f=>{const c=counts('f:'+f.id),n=c.due+c.newAvail,open=!S.closed.has(f.id),mine=ds.filter(d=>d.folder===f.id);
+  return `<div class="frow"><button class="chev ${open?'open':''}" data-act="toggle" data-id="${esc(f.id)}" aria-label="${open?'Collapse':'Expand'} ${esc(f.name)}"><svg viewBox="0 0 12 12" fill="currentColor"><path d="M4 2l5 4-5 4z"/></svg></button><button class="nav ${v.name==='folder'&&v.folder===f.id?'on':''}" data-act="folder" data-id="${esc(f.id)}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3H6l1.5 1.5h5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"/></svg><span class="nm">${esc(f.name||'Untitled')}</span>${n?`<span class="badge">${n}</span>`:''}</button></div>${open?mine.map(d=>deckBtn(d,v,'sub-d')).join(''):''}`}).join('');
+ $('#decklist').innerHTML=fh+(loose.length?`<div class="sec">Unfiled</div>`+loose.map(d=>deckBtn(d,v)).join(''):'');
+ const a=counts('all');$('#todayN').textContent=a.due+a.newAvail||'';
+ $('#navHome').classList.toggle('on',v.name==='home');
+}
+
+/* ---------- main views ---------- */
+function renderMain(){if(S.mode==='auth'){$('#main').innerHTML=vAuth();return}
+ const v=S.view,m=$('#main');
+ m.innerHTML=v.name==='folder'?vFolder():v.name==='deck'?vDeck():v.name==='study'?vStudy():v.name==='quiz'?vQuiz():vHome();
+ tex(m);
+ if(v.name==='quiz'){const q=$('#qa');if(q)q.focus();else{const n=$('[data-act=qnext]');n&&n.focus({preventScroll:true})}}
+}
+const localBanner=()=>S.mode==='local'?`<div class="banner">You’re using this browser only, so cards won’t sync. <button class="sw" data-act="signout">Sign in</button> to sync across devices.</div>`:'';
+
+const deckRow=d=>{const c=counts(d.id);return `<div class="item" data-act="open" data-id="${esc(d.id)}" tabindex="0"><span class="dot" style="--h:${hue(d.id)}"></span><span class="nm">${esc(d.name||'Untitled')}</span><span class="meta">${c.total} card${c.total===1?'':'s'}</span><span class="pill ${c.due?'due':''}">${c.due} due</span><span class="pill">${c.newAvail} new</span></div>`};
+function vHome(){
+ if(!S.loaded)return `<div class="page"><h1 class="title">Flashcards</h1><p class="sub">Loading your decks…</p></div>`;
+ const ds=decks(),fs=folders(),ids=new Set(fs.map(f=>f.id)),loose=ds.filter(d=>!d.folder||!ids.has(d.folder)),a=counts('all');
+ const frows=fs.map(f=>{const c=counts('f:'+f.id),n=ds.filter(d=>d.folder===f.id).length;
+  return `<div class="item" data-act="folder" data-id="${esc(f.id)}" tabindex="0">${I.folder}<span class="nm">${esc(f.name||'Untitled')}</span><span class="meta">${n} deck${n===1?'':'s'} · ${c.total} card${c.total===1?'':'s'}</span><span class="pill ${c.due?'due':''}">${c.due} due</span><span class="pill">${c.newAvail} new</span></div>`}).join('');
+ const empty=!fs.length&&!ds.length?`<div class="empty"><b style="color:var(--ink)">Nothing here yet</b><br>Make a folder per course, then a deck per lecture.<div class="inl"><input class="field" id="firstName" placeholder="Deck name" maxlength="80"><button class="btn pri" data-act="createfirst">Create deck</button></div></div>`:'';
+ return `<div class="page">${localBanner()}<h1 class="title">Flashcards</h1>
+ <p class="sub">${a.total} cards in ${ds.length} deck${ds.length===1?'':'s'} · ${a.due} due · ${a.newAvail} new today</p>
+ <div class="bar"><button class="btn pri" data-act="study" data-id="all" ${a.due+a.newAvail?'':'disabled'}>Study all due</button><button class="btn" data-act="newfolder">New folder</button><button class="btn" data-act="newdeck">New deck</button></div>
+ ${fs.length?`<div class="list">${frows}</div>`:''}
+ ${loose.length?`<div class="fsec"><h2>Unfiled decks</h2></div><div class="list">${loose.map(deckRow).join('')}</div>`:''}
+ ${empty}${helpBox()}${backupBox()}</div>`;
+}
+function vFolder(){
+ const f=S.docs.get(S.view.folder);if(!f){S.view={name:'home'};return vHome()}
+ const c=counts('f:'+f.id),n=c.due+c.newAvail,mine=decks().filter(d=>d.folder===f.id);
+ return `<div class="page">${localBanner()}<input class="title-in" id="fldname" value="${esc(f.name)}" placeholder="Untitled folder" maxlength="60" aria-label="Folder name">
+ <p class="sub">${mine.length} deck${mine.length===1?'':'s'} · ${c.total} card${c.total===1?'':'s'} · ${c.due} due · ${c.newAvail} new today</p>
+ <div class="bar"><button class="btn pri" data-act="study" data-id="f:${esc(f.id)}" ${n?'':'disabled'}>Study all due${n?' '+n:''}</button><button class="btn" data-act="newdeck">New deck</button><button class="btn ghost" data-act="fsettings" data-id="${esc(f.id)}" aria-label="Folder settings">${I.dots}</button></div>
+ ${mine.length?`<div class="list">${mine.map(deckRow).join('')}</div>`:`<div class="empty">No decks in this folder yet.<div class="inl" style="justify-content:center"><button class="btn pri" data-act="newdeck">New deck</button></div></div>`}</div>`;
+}
+const helpBox=()=>`<div class="help"><b>Writing cards</b><br>Math: <code>$x^2$</code> inline, <code>$$\\frac{\\Delta Q}{\\Delta P}$$</code> on its own line. Type <code>\\$</code> for a dollar sign. <code>**bold**</code> for bold. Paste a screenshot straight into a card box to attach it.<br><b>Bulk import</b>: one card per line, like <code>Opportunity cost :: value of the next best alternative</code>. Pasting two columns from Excel or Sheets works too.<br><b>Studying</b>: Space shows the answer, 1–4 rates it, Z undoes.</div>`;
+
+function vDeck(){
+ const d=S.docs.get(S.view.deck);if(!d){S.view={name:'home'};return vHome()}
+ const c=counts(d.id),n=c.due+c.newAvail,tab=S.tab;
+ const body=tab==='add'?vAdd():tab==='import'?vImport():`<input class="search" id="srch" placeholder="Search cards" value="${esc(S.search)}"><div class="tbl" id="tbl">${tblHTML()}</div>`;
+ const fo=d.folder&&S.docs.get(d.folder),crumb=fo?`<button class="crumb" data-act="folder" data-id="${esc(fo.id)}">${I.folder}${esc(fo.name||'Untitled')}</button><br>`:'';
+ return `<div class="page">${localBanner()}${crumb}<input class="title-in" id="dname" value="${esc(d.name)}" placeholder="Untitled" maxlength="80" aria-label="Deck name">
+ <p class="sub">${c.total} card${c.total===1?'':'s'} · ${c.due} due · ${c.newAvail} new today</p>
+ <div class="bar"><button class="btn pri" data-act="study" data-id="${esc(d.id)}" ${n?'':'disabled'}>Study${n?' '+n:''}</button>
+ <button class="btn" data-act="quiz" data-id="${esc(d.id)}" data-mode="type" ${quizPool(d.id).length?'':'disabled'}>Type the answer</button>
+ <button class="btn" data-act="quiz" data-id="${esc(d.id)}" data-mode="mc" ${mcPool(d.id).length>=4?'':'disabled title="Needs at least 4 cards with different answers"'}>Multiple choice</button>
+ <button class="btn ghost" data-act="settings" data-id="${esc(d.id)}" aria-label="Deck settings">${I.dots}</button></div>
+ <div class="tabs"><button class="tab ${tab==='cards'?'on':''}" data-act="tab" data-id="cards">Cards</button><button class="tab ${tab==='add'?'on':''}" data-act="tab" data-id="add">Add a card</button><button class="tab ${tab==='import'?'on':''}" data-act="tab" data-id="import">Bulk import</button></div>
+ ${body}</div>`;
+}
+function filtered(){const q=S.search.toLowerCase().trim(),cs=cardsOf(S.view.deck);return q?cs.filter(c=>(c.front+' '+c.back).toLowerCase().includes(q)):cs}
+function tblHTML(){
+ const list=filtered();
+ return `<div class="th"><span>Front</span><span>Back</span><span>Next review</span><span></span></div>${list.map(row).join('')}
+ ${!list.length&&S.search?`<div class="addrow" style="cursor:default">No cards match “${esc(S.search)}”.</div>`:''}
+ <button class="addrow" data-act="addrow">+ New card</button>`;
+}
+function row(c){const [w,k]=when(c);return `<div class="tr">${cell(c,'front')}${cell(c,'back')}<span class="when ${k}">${w}</span><span class="acts"><button class="ic" data-act="delcard" data-id="${esc(c.id)}" aria-label="Delete card">${I.trash}</button></span></div>`}
+function cell(c,side){
+ const key=side==='front'?'fImg':'bImg',im=c[key],ed=S.editing&&S.editing.id===c.id&&S.editing.side===side;
+ if(ed)return `<div class="cell editing"><textarea class="ed" rows="1" data-id="${esc(c.id)}" data-side="${side}" data-orig="${esc(c[side])}" aria-label="${side}">${esc(c[side])}</textarea>${S.assets?`<div class="imgbar"><button class="chip" data-act="imgadd" data-id="${esc(c.id)}" data-side="${side}">${im?'Replace image':'Add image'}</button>${im?`<button class="chip" data-act="imgdel" data-id="${esc(c.id)}" data-side="${side}">Remove image</button>`:''}</div>`:''}${img(im)}</div>`;
+ return `<div class="cell" data-act="edit" data-id="${esc(c.id)}" data-side="${side}">${c[side]?`<div class="rt">${rich(c[side])}</div>`:(im?'':`<span class="ph">Empty</span>`)}${img(im)}</div>`;
+}
+function renderTbl(){const t=$('#tbl');if(!t)return renderMain();t.innerHTML=tblHTML();tex(t);
+ const ta=$('.ed',t);if(ta){grow(ta);ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}}
+const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
+
+function vAdd(){const D=S.draft;
+ const imgCtl=side=>{const k=side==='front'?'fImg':'bImg';return S.assets?`<div class="row" style="margin-top:6px"><button class="chip" data-act="draftimg" data-side="${side}">${D[k]?'Replace image':'Add image'}</button>${D[k]?`<button class="chip" data-act="draftimgdel" data-side="${side}">Remove image</button>`:''}</div>`:''};
+ return `<div class="grid2"><div><label class="lb" for="af">Front</label><textarea class="field" id="af" placeholder="Question, term or formula name">${esc(D.front)}</textarea>${imgCtl('front')}</div>
+ <div><label class="lb" for="ab">Back</label><textarea class="field" id="ab" placeholder="Answer or definition">${esc(D.back)}</textarea>${imgCtl('back')}</div></div>
+ <div class="prev" id="pv">${pvHTML()}</div>
+ <div class="row"><button class="btn pri" data-act="addcard">Add card</button><label class="hint"><input type="checkbox" id="arev" ${D.rev?'checked':''}> Also add the reverse card</label><span class="hint">Ctrl/⌘ + Enter to add</span></div>`;
+}
+function pvHTML(){const D=S.draft;return `<h4>Front preview</h4><div class="rt">${D.front?rich(D.front):'<span class="ph">Nothing yet</span>'}</div>${img(D.fImg)}<h4>Back preview</h4><div class="rt">${D.back?rich(D.back):'<span class="ph">Nothing yet</span>'}</div>${img(D.bImg)}`}
+
+const SEPS=[['auto','Detect automatically'],['::','Double colon  ::'],['\t','Tab (from Excel / Sheets)'],[' - ','Dash  -'],['|','Pipe  |'],[';','Semicolon  ;'],[',','Comma  ,']];
+function vImport(){const I2=S.imp||(S.imp={text:'',sep:'auto',rev:false});
+ return `<label class="lb" for="imp">Paste your cards, one per line</label>
+ <textarea class="field" id="imp" rows="9" placeholder="Opportunity cost :: value of the next best alternative given up&#10;Price elasticity :: $$E_d=\\frac{\\%\\Delta Q}{\\%\\Delta P}$$">${esc(I2.text)}</textarea>
+ <div class="row"><label class="hint" for="sep">Separator</label><select class="field" id="sep" style="width:auto;padding:6px 8px">${SEPS.map(([v,l])=>`<option value="${esc(v)}" ${I2.sep===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
+ <label class="hint"><input type="checkbox" id="irev" ${I2.rev?'checked':''}> Also add reverse cards</label></div>
+ <div id="ipv">${impPreview()}</div>`;
+}
+function detectSep(lines){for(const s of ['\t','::','|',' - ',';',','])if(lines.filter(l=>l.includes(s)).length>=Math.max(1,lines.length*.6))return s;return '::'}
+function parseBulk(text,sep){const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);const s=sep==='auto'?detectSep(lines):sep;const ok=[],bad=[];
+ for(const l of lines){const i=l.indexOf(s);if(i<1){bad.push(l);continue}const f=l.slice(0,i).trim(),b=l.slice(i+s.length).trim();if(f&&b)ok.push([f,b]);else bad.push(l)}
+ return{ok,bad,sep:s}}
+function impPreview(){const I2=S.imp;if(!I2||!I2.text.trim())return `<p class="hint" style="margin-top:12px">Paste text above to see a preview.</p>`;
+ const r=parseBulk(I2.text,I2.sep),n=r.ok.length*(I2.rev?2:1),name=(SEPS.find(x=>x[0]===r.sep)||[0,r.sep])[1];
+ return `<table class="ptable">${r.ok.slice(0,5).map(([f,b])=>`<tr><td class="rt">${rich(f)}</td><td class="rt">${rich(b)}</td></tr>`).join('')}</table>
+ ${r.ok.length>5?`<p class="hint">…and ${r.ok.length-5} more.</p>`:''}
+ ${r.bad.length?`<p class="err">${r.bad.length} line${r.bad.length===1?'':'s'} skipped (no separator found): “${esc(r.bad[0].slice(0,60))}”${r.bad.length>1?'…':''}</p>`:''}
+ <div class="row"><button class="btn pri" data-act="doimport" ${n?'':'disabled'}>Add ${n} card${n===1?'':'s'}</button><span class="hint">Using ${esc(name.trim())}</span></div>`}
+
+/* ---------- study ---------- */
+function startStudy(id){
+ const now=Date.now(),ids=[...scope(id)];let due=[],nw=[];
+ for(const d of ids){const cs=cardsOf(d);due=due.concat(cs.filter(c=>!isNew(c)&&c.due<=now));nw=nw.concat(cs.filter(isNew).slice(0,counts(d).newAvail))}
+ due.sort((a,b)=>a.due-b.due);
+ const q=[...due,...nw].map(c=>c.id);
+ S.sess={deck:id,queue:q,total:q.length,done:0,flip:false,hist:[],tally:[0,0,0,0,0]};
+ go({name:'study',deck:id});
+}
+function vStudy(){
+ const s=S.sess;if(!s)return vHome();
+ while(s.queue.length&&!S.docs.has(s.queue[0]))s.queue.shift();
+ const grp=isGroup(s.deck),isF=String(s.deck).startsWith('f:');
+ const dname=s.deck==='all'?'All decks':isF?esc((S.docs.get(s.deck.slice(2))||{}).name||'Folder'):esc((S.docs.get(s.deck)||{}).name||'Untitled');
+ const back=`<button class="btn ghost" data-act="${s.deck==='all'?'home':isF?'folder':'open'}" data-id="${esc(isF?s.deck.slice(2):s.deck)}">${I.back}${dname}</button>`;
+ if(!s.queue.length){const [,a,h,g,e]=s.tally;
+  return `<div class="stage"><div class="shead">${back}</div><div class="done"><div class="big">Done</div><p class="sub">${s.done?`You reviewed ${s.done} card${s.done===1?'':'s'}: ${g+e} good or easy, ${h} hard, ${a} again.`:'Nothing is due right now.'}</p>
+  <p class="hint">Cards come back on the day they’re due. Check again tomorrow.</p><div class="row" style="justify-content:center">${s.hist.length?'<button class="btn" data-act="undo">Undo last</button>':''}${back.replace('btn ghost','btn')}</div></div></div>`}
+ const c=S.docs.get(s.queue[0]),left=s.queue.length,pct=Math.round(s.done/(s.done+left)*100);
+ const deckTag=grp?`<div class="tag">${esc((S.docs.get(c.deck)||{}).name||'')}</div>`:'';
+ const grades=[1,2,3,4].map(g=>`<button class="g g${g}" data-act="rate" data-g="${g}">${['','Again','Hard','Good','Easy'][g]}<small>${span(sched(c,g).due-Date.now())}</small></button>`).join('');
+ return `<div class="stage"><div class="shead">${back}<span class="grow" style="text-align:right">${left} left${isNew(c)?' · new card':''}</span>${s.hist.length?'<button class="btn ghost" data-act="undo">Undo</button>':''}</div>
+ <div class="prog"><i style="width:${pct}%"></i></div>
+ <div class="fc">${deckTag}<div class="face rt">${rich(c.front)}</div>${img(c.fImg)}
+ ${s.flip?`<div class="reveal"><hr><div class="face back rt">${rich(c.back)}</div>${img(c.bImg)}</div>`:''}</div>
+ ${s.flip?`<div class="grades">${grades}</div><p class="keys hint">Keys 1 · 2 · 3 · 4</p>`:`<button class="btn pri show" data-act="flip">Show answer</button><p class="keys hint">Space</p>`}</div>`;
+}
+function rate(g){const s=S.sess,c=S.docs.get(s.queue[0]);if(!c||!s.flip)return;
+ s.hist.push({card:{...c},queue:[...s.queue],done:s.done,tally:[...s.tally]});
+ const n=sched(c,g),lapse=n.lapse;delete n.lapse;
+ put({...c,...n,reps:(c.reps||0)+1,lapses:(c.lapses||0)+(lapse?1:0),first:c.first||Date.now()});
+ s.queue.shift();if(n.due-Date.now()<30*MIN)s.queue.push(c.id);
+ s.done++;s.tally[g]++;s.flip=false;renderSide();renderMain();
+}
+function undo(){const s=S.sess,h=s&&s.hist.pop();if(!h)return;put(h.card);s.queue=h.queue;s.done=h.done;s.tally=h.tally;s.flip=true;renderSide();renderMain()}
+
+/* ---------- quiz ---------- */
+const quizPool=id=>cardsOf(id).filter(c=>norm(c.back));
+function mcPool(id){const seen=new Set();return cardsOf(id).filter(c=>{const k=norm(c.back)||c.bImg;if(!k||seen.has(k))return false;seen.add(k);return true})}
+function startQuiz(id,mode,ids){
+ const pool=mode==='mc'?mcPool(id):quizPool(id);
+ const items=ids||shuffle(pool).slice(0,20).map(c=>c.id);
+ S.quiz={deck:id,mode,items,i:0,ans:null,score:0,missed:[],opts:null};
+ if(mode==='mc')mkOpts();go({name:'quiz',deck:id});
+}
+function mkOpts(){const q=S.quiz,c=S.docs.get(q.items[q.i]);if(!c)return;const k=norm(c.back)||c.bImg;
+ const others=shuffle(mcPool(q.deck).filter(o=>(norm(o.back)||o.bImg)!==k)).slice(0,3);
+ q.opts=shuffle([c,...others]).map(o=>o.id)}
+function vQuiz(){
+ const q=S.quiz;if(!q)return vHome();
+ const back=`<button class="btn ghost" data-act="open" data-id="${esc(q.deck)}">${I.back}${esc((S.docs.get(q.deck)||{}).name||'Untitled')}</button>`;
+ const total=q.items.length;
+ if(q.i>=total){const pct=total?Math.round(q.score/total*100):0;
+  return `<div class="stage"><div class="shead">${back}</div><div class="done"><div class="big">${q.score} / ${total}</div><p class="sub">${pct}% correct${q.mode==='mc'?' · multiple choice':' · typed answers'}</p></div>
+  ${q.missed.length?`<label class="lb">Missed</label><table class="ptable">${q.missed.map(id=>{const c=S.docs.get(id);return c?`<tr><td class="rt">${rich(c.front)}</td><td class="rt">${rich(c.back)}</td></tr>`:''}).join('')}</table>`:''}
+  <div class="row" style="justify-content:center">${q.missed.length?'<button class="btn pri" data-act="retry">Retry missed</button>':''}<button class="btn" data-act="quiz" data-id="${esc(q.deck)}" data-mode="${q.mode}">New round</button>${back.replace('btn ghost','btn')}</div></div>`}
+ const c=S.docs.get(q.items[q.i]);if(!c){q.i++;return vQuiz()}
+ let body;
+ if(q.mode==='mc'){
+  body=`<div class="opts">${(q.opts||[]).map((id,k)=>{const o=S.docs.get(id);if(!o)return '';let cls='';
+   if(q.ans){if(id===c.id)cls='ok';else if(id===q.ans.pick)cls='bad'}
+   return `<button class="opt ${cls}" data-act="qopt" data-id="${esc(id)}" ${q.ans?'disabled':''}><span class="k">${k+1}</span><span class="rt">${rich(o.back)}${img(o.bImg)}</span></button>`}).join('')}</div>`;
+ }else{
+  body=q.ans?'':`<div class="row" style="margin-top:20px"><input class="field" id="qa" placeholder="Type your answer, then Enter" autocomplete="off" style="flex:1"><button class="btn pri" data-act="qcheck">Check</button></div><p class="hint" style="margin-top:8px">Small typos and capitals are forgiven. <a href="#" data-act="qskip" style="color:inherit">I don’t know</a></p>`;
+ }
+ const res=q.ans?`<div class="res ${q.ans.ok?'ok':'bad'}"><b>${q.ans.ok?'Correct':'Not quite'}</b>${q.mode==='type'&&!q.ans.ok?`${q.ans.given?`You wrote: ${esc(q.ans.given)}<br>`:''}Answer: <span class="rt">${rich(c.back)}</span>`:''}</div>
+  <div class="row">${q.mode==='type'&&!q.ans.ok&&q.ans.given?'<button class="btn" data-act="qright">I was right</button>':''}<button class="btn pri" data-act="qnext">${q.i+1<total?'Next':'See results'}</button><span class="hint">Enter</span></div>`:'';
+ return `<div class="stage"><div class="shead">${back}<span class="grow" style="text-align:right">${q.i+1} of ${total} · ${q.score} right</span></div>
+ <div class="prog"><i style="width:${Math.round(q.i/total*100)}%"></i></div>
+ <div class="fc"><div class="face rt">${rich(c.front)}</div>${img(c.fImg)}</div>${body}${res}</div>`;
+}
+function qCheck(given){const q=S.quiz,c=S.docs.get(q.items[q.i]);const ok=matches(given,c.back);q.ans={given,ok};if(ok)q.score++;else q.missed.push(c.id);renderMain()}
+function qNext(){const q=S.quiz;q.i++;q.ans=null;if(q.mode==='mc'&&q.i<q.items.length)mkOpts();renderMain()}
+
+
+/* ---------- backup ---------- */
+function exportAll(){
+ const all=[...S.docs.values()];
+ const blob=new Blob([JSON.stringify({app:'flashcards',version:1,exported:new Date().toISOString(),docs:all})],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='flashcards-backup-'+new Date().toISOString().slice(0,10)+'.json';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ toast(`Exported ${all.length} items`);
+}
+$('#jsonfile').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const j=JSON.parse(await f.text());const arr=Array.isArray(j)?j:j.docs;
+  if(!Array.isArray(arr))throw 0;
+  const ok=arr.filter(d=>d&&typeof d.id==='string'&&['deck','card','folder'].includes(d.kind));
+  if(!ok.length){toast('No decks or cards found in that file.');return}
+  await importDocs(ok);
+  toast(`Imported ${ok.filter(d=>d.kind==='card').length} cards, ${ok.filter(d=>d.kind==='deck').length} decks`);render();
+ }catch(err){toast('That file isn’t a flashcards backup.')}
+});
+const backupBox=()=>`<div class="help"><b>Backup</b><br>Download everything as a file, or load a backup file. Loading merges: items with the same ID are replaced.<div class="row" style="margin-top:8px"><button class="btn" data-act="exportall">Export backup</button><button class="btn" data-act="importall">Import backup</button></div></div>`;
+
+/* ---------- images ---------- */
+let pick=null;
+function chooseImage(cb){pick=cb;const f=$('#file');f.value='';f.click()}
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(f&&pick)pick(f)});
+async function shrink(file){
+ if(file.size<600e3||!/^image\/(png|jpeg|webp)$/.test(file.type))return file;
+ try{const bm=await createImageBitmap(file),sc=Math.min(1,1600/Math.max(bm.width,bm.height)),cv=document.createElement('canvas');
+  cv.width=Math.round(bm.width*sc);cv.height=Math.round(bm.height*sc);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);
+  const b=await new Promise(r=>cv.toBlob(r,'image/webp',.85));return b&&b.size<file.size?b:file}catch(e){return file}}
+async function upload(file){
+ if(!S.assets){toast('Sign in to add images.');return null}
+ if(!/^image\//.test(file.type)){toast('That file isn’t an image.');return null}
+ toast('Uploading image…');
+ try{const b=await shrink(file);const t=b.type||file.type,ext=(t.split('/')[1]||'png').replace('jpeg','jpg').replace(/[^a-z]/g,'').slice(0,4)||'png';
+  const path=`${me}/${uid('i')}.${ext}`;const r=await sb.storage.from('images').upload(path,b,{contentType:t,upsert:false});if(r.error)throw r.error;toast('Image added');return path}
+ catch(e){toast('Upload failed (max 5 MB). Try again.');return null}}
+async function setCardImg(id,side,file){const fid=await upload(file);if(!fid)return;const c=S.docs.get(id);if(!c)return;
+ put({...c,[side==='front'?'fImg':'bImg']:fid});if(!typing())renderTbl();else S.pending=true}
+async function setDraftImg(side,file){const fid=await upload(file);if(!fid)return;saveDraft();S.draft[side==='front'?'fImg':'bImg']=fid;renderMain()}
+function saveDraft(){const f=$('#af'),b=$('#ab'),r=$('#arev');if(f)S.draft.front=f.value;if(b)S.draft.back=b.value;if(r)S.draft.rev=r.checked}
+
+/* ---------- actions ---------- */
+const curFolder=()=>S.view.name==='folder'?S.view.folder:S.view.name==='deck'?((S.docs.get(S.view.deck)||{}).folder||''):'';
+function createDeck(name,folder){const d={id:uid('d_'),kind:'deck',name:name||'',created:Date.now(),newPerDay:20,folder:folder||''};put(d);S.tab=name?'add':'cards';S.search='';go({name:'deck',deck:d.id});
+ if(!name){const t=$('#dname');t&&t.focus()}else{const f=$('#af');f&&f.focus()}}
+const A={
+ home:()=>go({name:'home'}),
+ menu:()=>$('#side').classList.toggle('open'),
+ open:id=>{if(S.view.deck!==id){S.tab='cards';S.search=''}go({name:'deck',deck:id})},
+ newdeck:()=>createDeck('',curFolder()),
+ folder:id=>go({name:'folder',folder:id}),
+ toggle:id=>{S.closed.has(id)?S.closed.delete(id):S.closed.add(id);try{localStorage.setItem('fc-closed',JSON.stringify([...S.closed]))}catch(e){}renderSide()},
+ newfolder:()=>{modal(`<h3>New folder</h3><p class="hint" style="margin:0 0 6px">One per course, for example “CB2400”.</p><label class="lb" for="fname">Folder name</label><input class="field" id="fname" maxlength="60" autocomplete="off"><div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" data-act="createfolder">Create</button></div>`);const i=$('#fname');i&&i.focus()},
+ createfolder:()=>{const i=$('#fname'),n=i.value.trim();if(!n){i.focus();return}const f={id:uid('f_'),kind:'folder',name:n,created:Date.now()};put(f);closeModal();S.closed.delete(f.id);go({name:'folder',folder:f.id})},
+ fsettings:id=>{const f=S.docs.get(id),n=decks().filter(d=>d.folder===id).length;modal(`<h3>Folder settings</h3><p class="hint" style="margin:0 0 10px">${esc(f.name||'Untitled')} · ${n} deck${n===1?'':'s'}</p><div class="row"><button class="btn danger" data-act="delfolder" data-id="${esc(id)}">Delete folder</button></div><p class="hint">Decks inside are kept and move to Unfiled.</p><div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn pri" data-act="closemodal">Done</button></div>`)},
+ delfolder:(id,t)=>{if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Click again to delete the folder';return}
+  decks().filter(d=>d.folder===id).forEach(d=>put({...d,folder:''}));del(id);closeModal();go({name:'home'});toast('Folder deleted. Its decks are now unfiled.')},
+ createfirst:()=>{const n=$('#firstName').value.trim();createDeck(n||'My first deck','')},
+ tab:id=>{saveDraft();S.tab=id;S.editing=null;renderMain()},
+ study:id=>startStudy(id),
+ flip:()=>{if(S.sess){S.sess.flip=true;renderMain()}},
+ rate:(id,t)=>rate(+t.dataset.g),
+ undo:()=>undo(),
+ quiz:(id,t)=>startQuiz(id,t.dataset.mode),
+ retry:()=>{const q=S.quiz;startQuiz(q.deck,q.mode,shuffle(q.missed))},
+ qcheck:()=>{const v=$('#qa');qCheck(v?v.value:'')},
+ qskip:(id,t,e)=>{e.preventDefault();qCheck('')},
+ qright:()=>{const q=S.quiz;q.ans.ok=true;q.score++;q.missed.pop();renderMain()},
+ qnext:()=>qNext(),
+ qopt:id=>{const q=S.quiz,c=S.docs.get(q.items[q.i]);if(q.ans)return;const ok=id===c.id||norm((S.docs.get(id)||{}).back)===norm(c.back)&&norm(c.back)!=='';
+  q.ans={pick:id,ok};if(ok)q.score++;else q.missed.push(c.id);renderMain()},
+ edit:(id,t)=>{S.editing={id,side:t.dataset.side};renderTbl()},
+ addrow:()=>{const c=newCard(S.view.deck);put(c);S.editing={id:c.id,side:'front'};S.search='';const s=$('#srch');if(s)s.value='';renderTbl()},
+ delcard:id=>{const c=S.docs.get(id);if(!c)return;del(id);renderTbl();renderSide();toast('Card deleted','Undo',()=>{put(c);renderMain();renderSide()})},
+ imgadd:(id,t)=>chooseImage(f=>setCardImg(id,t.dataset.side,f)),
+ imgdel:(id,t)=>{const c=S.docs.get(id);if(c){put({...c,[t.dataset.side==='front'?'fImg':'bImg']:null});renderTbl()}},
+ draftimg:(id,t)=>chooseImage(f=>setDraftImg(t.dataset.side,f)),
+ draftimgdel:(id,t)=>{saveDraft();S.draft[t.dataset.side==='front'?'fImg':'bImg']=null;renderMain()},
+ addcard:()=>{saveDraft();const D=S.draft;if(!D.front.trim()&&!D.fImg){toast('Write something on the front first.');$('#af').focus();return}
+  put(newCard(S.view.deck,D.front.trim(),D.back.trim(),{fImg:D.fImg,bImg:D.bImg}));
+  if(D.rev&&(D.back.trim()||D.bImg))put(newCard(S.view.deck,D.back.trim(),D.front.trim(),{fImg:D.bImg,bImg:D.fImg,created:Date.now()+1}));
+  S.draft={front:'',back:'',fImg:null,bImg:null,rev:D.rev};renderMain();renderSide();$('#af').focus();toast(D.rev?'Added 2 cards':'Card added')},
+ doimport:()=>{const I2=S.imp,r=parseBulk(I2.text,I2.sep),base=Date.now();let k=0;
+  r.ok.forEach(([f,b])=>{put(newCard(S.view.deck,f,b,{created:base+k++}));if(I2.rev)put(newCard(S.view.deck,b,f,{created:base+k++}))});
+  S.imp=null;S.tab='cards';renderMain();renderSide();toast(`Added ${k} card${k===1?'':'s'}`)},
+ settings:id=>{const d=S.docs.get(id),n=cardsOf(id).length;modal(`<h3>Deck settings</h3><p class="hint" style="margin:0 0 6px">${esc(d.name||'Untitled')} · ${n} cards</p>
+  <label class="lb" for="dfold">Folder</label><select class="field" id="dfold"><option value="">Unfiled</option>${folders().map(f=>`<option value="${esc(f.id)}" ${d.folder===f.id?'selected':''}>${esc(f.name||'Untitled')}</option>`).join('')}</select>
+  <label class="lb" for="npd">New cards per day</label><input class="field" id="npd" type="number" min="0" max="999" value="${esc(d.newPerDay??20)}">
+  <div class="row"><button class="btn" data-act="copytext" data-id="${esc(id)}">Copy all cards as text</button><button class="btn" data-act="resetdeck" data-id="${esc(id)}">Reset progress</button></div>
+  <div class="row"><button class="btn danger" data-act="deldeck" data-id="${esc(id)}">Delete deck</button></div>
+  <div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn pri" data-act="savesettings" data-id="${esc(id)}">Done</button></div>`)},
+ savesettings:id=>{const d=S.docs.get(id),v=Math.max(0,Math.min(999,parseInt($('#npd').value,10)||0));const fo=$('#dfold').value;if(d&&(v!==d.newPerDay||fo!==(d.folder||'')))put({...d,newPerDay:v,folder:fo});closeModal();render()},
+ copytext:(id,t)=>{const txt=cardsOf(id).map(c=>`${c.front.replace(/\s*\n\s*/g,' ')} :: ${c.back.replace(/\s*\n\s*/g,' ')}`).join('\n');
+  const fb=()=>modal(`<h3>Copy your cards</h3><p class="hint">Select all and copy. You can paste this into Bulk import later.</p><textarea class="field" rows="10" readonly>${esc(txt)}</textarea><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closemodal">Close</button></div>`);
+  try{navigator.clipboard.writeText(txt).then(()=>{t.textContent='Copied';toast('Copied — paste it anywhere as a backup')},fb)}catch(e){fb()}},
+ resetdeck:(id,t)=>{if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Click again to reset all progress';return}
+  cardsOf(id).forEach(c=>put({...c,state:'new',due:0,ivl:0,ease:2.5,reps:0,lapses:0,first:null}));closeModal();render();toast('Progress reset')},
+ deldeck:async(id,t)=>{const cs=cardsOf(id);if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent=`Click again to delete the deck and its ${cs.length} cards`;return}
+  closeModal();del(id);cs.forEach(c=>S.docs.delete(c.id));go({name:'home'});toast('Deck deleted');
+  if(S.mode!=='sync'){saveLocal();return}const ids=cs.map(c=>c.id);for(let i=0;i<ids.length;i+=200){await sb.from('docs').delete().eq('user_id',me).in('id',ids.slice(i,i+200))}},
+ exportall:()=>exportAll(),
+ authmode:()=>{S.auth.mode=S.auth.mode==='up'?'in':'up';S.auth.err='';S.auth.msg='';renderMain()},
+ uselocal:()=>{S.mode='local';loadLocal();S.loaded=true;setStatus('Saved in this browser only',1);renderAcct();render()},
+ signout:async()=>{if(S.mode==='sync'){await sb.auth.signOut();location.reload()}else{S.mode='auth';S.loaded=false;renderAcct();renderSide();renderMain()}},
+ importall:()=>{const f=$('#jsonfile');f.value='';f.click()},
+ closemodal:()=>closeModal(),
+};
+document.addEventListener('click',e=>{if(S.skip&&e.target.closest('#tbl')){S.skip=false;return}const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const f=A[t.dataset.act];if(f)f(t.dataset.id,t,e)});
+document.addEventListener('mousedown',e=>{if(e.target.closest('.imgbar'))e.preventDefault()});
+
+/* inputs */
+let nameT;
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='dname'){const d=S.docs.get(S.view.deck);if(!d)return;S.docs.set(d.id,{...d,name:t.value});renderSide();clearTimeout(nameT);nameT=setTimeout(()=>{const x=S.docs.get(d.id);x&&put(x)},600)}
+ else if(t.id==='fldname'){const f=S.docs.get(S.view.folder);if(!f)return;S.docs.set(f.id,{...f,name:t.value});renderSide();clearTimeout(nameT);nameT=setTimeout(()=>{const x=S.docs.get(f.id);x&&put(x)},600)}
+ else if(t.id==='srch'){S.search=t.value;S.editing=null;const b=$('#tbl');b.innerHTML=tblHTML();tex(b)}
+ else if(t.classList.contains('ed'))grow(t);
+ else if(t.id==='af'||t.id==='ab'){saveDraft();clearTimeout(t._p);t._p=setTimeout(()=>{const p=$('#pv');if(p){p.innerHTML=pvHTML();tex(p)}},250)}
+ else if(t.id==='imp'||t.id==='sep'||t.id==='irev'){S.imp={text:$('#imp').value,sep:$('#sep').value,rev:$('#irev').checked};const p=$('#ipv');clearTimeout(t._p);t._p=setTimeout(()=>{p.innerHTML=impPreview();tex(p)},200)}
+});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='sep'||t.id==='irev')t.dispatchEvent(new Event('input',{bubbles:true}));if(t.id==='arev')saveDraft()});
+document.addEventListener('focusout',e=>{const t=e.target;
+ if(t.id==='dname'){clearTimeout(nameT);const d=S.docs.get(S.view.deck);d&&put(d);return}
+ if(t.id==='fldname'){clearTimeout(nameT);const f=S.docs.get(S.view.folder);f&&put(f);return}
+ if(!t.classList||!t.classList.contains('ed'))return;
+ const id=t.dataset.id,side=t.dataset.side,c=S.docs.get(id),d=S.down;S.down=null;
+ let nx=S.nextEdit;if(d&&d.act==='edit')nx={id:d.id,side:d.side};
+ if(c){const n={...c,[side]:t.value};
+  if(!n.front.trim()&&!n.back.trim()&&!n.fImg&&!n.bImg&&!(nx&&nx.id===id)){del(id)}else if(t.value!==c[side])put(n)}
+ S.editing=nx&&S.docs.has(nx.id)?nx:null;S.nextEdit=null;renderTbl();renderSide();
+ if(d&&d.act!=='edit'&&A[d.act]){S.skip=true;setTimeout(()=>{S.skip=false},800);A[d.act](d.id,{dataset:{side:d.side}})}
+});
+document.addEventListener('mousedown',e=>{const t=e.target.closest('#tbl [data-act]'),a=document.activeElement;
+ S.down=t&&!t.closest('.imgbar')&&a&&a.classList&&a.classList.contains('ed')?{act:t.dataset.act,id:t.dataset.id,side:t.dataset.side}:null});
+document.addEventListener('paste',e=>{const t=e.target;const f=[...(e.clipboardData&&e.clipboardData.files||[])].find(x=>/^image\//.test(x.type));if(!f)return;
+ if(t.classList&&t.classList.contains('ed')){e.preventDefault();setCardImg(t.dataset.id,t.dataset.side,f)}
+ else if(t.id==='af'||t.id==='ab'){e.preventDefault();setDraftImg(t.id==='af'?'front':'back',f)}});
+function nextCell(id,side,backwards){const L=filtered(),i=L.findIndex(c=>c.id===id);if(i<0)return null;
+ if(!backwards)return side==='front'?{id,side:'back'}:L[i+1]?{id:L[i+1].id,side:'front'}:null;
+ return side==='back'?{id,side:'front'}:L[i-1]?{id:L[i-1].id,side:'back'}:null}
+document.addEventListener('keydown',e=>{const t=e.target,v=S.view.name;
+ if(e.key==='Escape'&&$('#scrim').classList.contains('on')){closeModal();return}
+ if(t.classList&&t.classList.contains('ed')){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();t.blur()}
+  else if(e.key==='Escape'){t.value=t.dataset.orig;t.blur()}
+  else if(e.key==='Tab'){e.preventDefault();S.nextEdit=nextCell(t.dataset.id,t.dataset.side,e.shiftKey);t.blur()}
+  return}
+ if((t.id==='af'||t.id==='ab')&&e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();A.addcard();return}
+ if(t.id==='firstName'&&e.key==='Enter'){A.createfirst();return}
+ if((t.id==='dname'||t.id==='fldname')&&e.key==='Enter'){e.preventDefault();t.blur();return}
+ if(t.id==='fname'&&e.key==='Enter'){e.preventDefault();A.createfolder();return}
+ if(e.key==='Enter'&&t.classList&&t.classList.contains('item')){t.click();return}
+ if(t.id==='qa'&&e.key==='Enter'){e.preventDefault();qCheck(t.value);return}
+ if(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(v==='study'&&S.sess&&S.sess.queue.length){
+  if((e.key===' '||e.key==='Enter')&&!S.sess.flip){e.preventDefault();A.flip()}
+  else if(S.sess.flip&&/^[1-4]$/.test(e.key)){e.preventDefault();rate(+e.key)}
+  else if(S.sess.flip&&e.key===' '){e.preventDefault();rate(3)}
+  else if(e.key==='z'||e.key==='Z')undo();
+ }else if(v==='quiz'&&S.quiz){const q=S.quiz;
+  if(q.ans&&e.key==='Enter'){e.preventDefault();qNext()}
+  else if(!q.ans&&q.mode==='mc'&&/^[1-4]$/.test(e.key)){const id=(q.opts||[])[+e.key-1];id&&A.qopt(id)}
+ }
+ if(e.key==='Escape'&&(v==='study'||v==='quiz')){const d=((v==='study'?S.sess:S.quiz)||{}).deck;if(!d||d==='all')A.home();else if(String(d).startsWith('f:'))A.folder(d.slice(2));else A.open(d)}
+});
+
+
+/* ---------- auth ---------- */
+S.auth={mode:'in',err:'',busy:false,msg:''};
+function vAuth(){const a=S.auth,up=a.mode==='up';
+ return `<div class="page auth"><h1 class="title">${up?'Create account':'Sign in'}</h1><p class="sub">Your decks sync across all your devices.</p>
+ <form id="authform"><input class="field" id="aem" type="email" autocomplete="email" placeholder="Email" required>
+ <input class="field" id="apw" type="password" autocomplete="${up?'new-password':'current-password'}" placeholder="Password${up?' (8+ characters)':''}" minlength="${up?8:1}" required>
+ <button class="btn pri" style="width:100%;margin-top:8px" ${a.busy?'disabled':''}>${a.busy?'Please wait…':up?'Create account':'Sign in'}</button></form>
+ <div class="err">${esc(a.err)}</div>${a.msg?`<p class="hint">${esc(a.msg)}</p>`:''}
+ <p class="hint">${up?'Have an account?':'New here?'} <button class="sw" data-act="authmode">${up?'Sign in':'Create an account'}</button></p>
+ <p class="hint"><button class="sw" data-act="uselocal">Use without an account</button> (this browser only)</p></div>`}
+document.addEventListener('submit',async e=>{if(e.target.id!=='authform')return;e.preventDefault();
+ const a=S.auth,em=$('#aem').value.trim(),pw=$('#apw').value;a.busy=true;a.err='';a.msg='';renderMain();
+ const r=a.mode==='up'?await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin}}):await sb.auth.signInWithPassword({email:em,password:pw});
+ a.busy=false;
+ if(!r.error&&r.data.session){startSync(r.data.session);return}
+ if(r.error){a.err=/confirm/i.test(r.error.message)?'Confirm your email first: open the link we sent you, then sign in here.':r.error.message;renderMain();return}
+ if(a.mode==='up'&&!r.data.session){a.mode='in';a.msg='Check your email and click the confirmation link, then sign in here.';renderMain();return}
+});
+function renderAcct(){const el=$('#acct');if(!el)return;
+ el.innerHTML=S.mode==='sync'?`<span class="em">${esc(S.email||'')}</span><button data-act="signout">Sign out</button>`:S.mode==='local'?`<button data-act="signout">Sign in to sync</button>`:''}
+
+/* ---------- boot ---------- */
+renderSide();renderMain();
+async function loadAll(){
+ const out=[];for(let from=0;;from+=1000){const r=await sb.from('docs').select('id,data').eq('user_id',me).range(from,from+999);if(r.error)throw r.error;out.push(...r.data);if(r.data.length<1000)break}
+ return out;
+}
+function onChange(p){
+ const row=p.eventType==='DELETE'?p.old:p.new;if(!row||!row.id)return;const id=row.id;
+ if(chains.has(id))return;
+ if(p.eventType!=='DELETE'){const lw=lastWrite.get(id);if(lw&&row.updated_at&&row.updated_at<lw)return;S.docs.set(id,{...row.data,id})}
+ else S.docs.delete(id);
+ clearTimeout(S.rt);S.rt=setTimeout(render,120);
+}
+async function startSync(session){
+ if(S.mode==='sync'&&me===session.user.id)return;
+ me=session.user.id;S.email=session.user.email;S.mode='sync';S.loaded=false;setStatus('Loading…');renderAcct();render();
+ try{const rows=await loadAll();S.docs=new Map(rows.map(r=>[r.id,{...r.data,id:r.id}]));S.loaded=true;setStatus('Synced')}
+ catch(e){S.loaded=true;setStatus('Couldn’t load. Reload to retry.',1)}
+ S.assets=true;render();
+ if(chan)sb.removeChannel(chan);
+ chan=sb.channel('docs-'+me).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'user_id=eq.'+me},onChange)
+  .subscribe(st=>{if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')setStatus('Live sync paused. Reload to reconnect.',1)});
+ document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||S.mode!=='sync'||chains.size)return;
+  try{const rows=await loadAll();S.docs=new Map(rows.map(r=>[r.id,{...r.data,id:r.id}]));render()}catch(e){}});
+}
+(async()=>{
+ if(!sb){S.mode='local';loadLocal();S.loaded=true;setStatus('Saved in this browser only',1);renderAcct();render();return}
+ const {data:{session}}=await sb.auth.getSession();
+ if(session)await startSync(session);else{S.mode='auth';setStatus('Not signed in',1);renderAcct();renderMain()}
+ sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_IN'&&ses&&(S.mode!=='sync'||me!==ses.user.id))startSync(ses);if(ev==='SIGNED_OUT'&&S.mode==='sync')location.reload()});
+})();
+}
+</script>
+</body>
+</html>
