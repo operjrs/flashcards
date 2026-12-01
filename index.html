@@ -457,19 +457,27 @@ function startStudy(id){
  for(const d of ids){const cs=cardsOf(d);due=due.concat(cs.filter(c=>!isNew(c)&&c.due<=now));nw=nw.concat(cs.filter(isNew).slice(0,counts(d).newAvail))}
  due.sort((a,b)=>a.due-b.due);
  const q=[...due,...nw].map(c=>c.id);
- S.sess={deck:id,queue:q,total:q.length,done:0,flip:false,hist:[],tally:[0,0,0,0,0]};
+ const learn=[];for(const d of ids)for(const c of cardsOf(d))if(c.state==='learn'&&c.due>now&&c.due-now<LEARN_AHEAD)learn.push({id:c.id,due:c.due});
+ S.sess={deck:id,queue:q,learn,total:q.length,done:0,flip:false,hist:[],tally:[0,0,0,0,0]};
  go({name:'study',deck:id});
+}
+const LEARN_AHEAD=30*MIN;
+function promote(s,force){
+ s.learn=(s.learn||[]).filter(l=>S.docs.has(l.id));if(!s.learn.length)return;
+ s.learn.sort((a,b)=>a.due-b.due);const l=s.learn[0];
+ if(l.due<=Date.now()||force){s.learn.shift();s.queue=s.queue.filter(x=>x!==l.id);s.queue.unshift(l.id)}
 }
 function vStudy(){
  const s=S.sess;if(!s)return vHome();
  while(s.queue.length&&!S.docs.has(s.queue[0]))s.queue.shift();
+ if(!s.queue.length)promote(s,true);
  const grp=isGroup(s.deck),isF=String(s.deck).startsWith('f:');
  const dname=s.deck==='all'?'All decks':isF?esc((S.docs.get(s.deck.slice(2))||{}).name||'Folder'):esc((S.docs.get(s.deck)||{}).name||'Untitled');
  const back=`<button class="btn ghost" data-act="${s.deck==='all'?'home':isF?'folder':'open'}" data-id="${esc(isF?s.deck.slice(2):s.deck)}">${I.back}${dname}</button>`;
  if(!s.queue.length){const [,a,h,g,e]=s.tally;
   return `<div class="stage"><div class="shead">${back}</div><div class="done"><div class="big">Done</div><p class="sub">${s.done?`You reviewed ${s.done} card${s.done===1?'':'s'}: ${g+e} good or easy, ${h} hard, ${a} again.`:'Nothing is due right now.'}</p>
   <p class="hint">Cards come back on the day they’re due. Check again tomorrow.</p><div class="row" style="justify-content:center">${s.hist.length?'<button class="btn" data-act="undo">Undo last</button>':''}${back.replace('btn ghost','btn')}</div></div></div>`}
- const c=S.docs.get(s.queue[0]),left=s.queue.length,pct=Math.round(s.done/(s.done+left)*100);
+ const c=S.docs.get(s.queue[0]),left=s.queue.length+(s.learn||[]).length,pct=Math.round(s.done/(s.done+left)*100);
  const deckTag=grp?`<div class="tag">${esc((S.docs.get(c.deck)||{}).name||'')}</div>`:'';
  const grades=[1,2,3,4].map(g=>`<button class="g g${g}" data-act="rate" data-g="${g}">${['','Again','Hard','Good','Easy'][g]}<small>${span(sched(c,g).due-Date.now())}</small></button>`).join('');
  return `<div class="stage"><div class="shead">${back}<span class="grow" style="text-align:right">${left} left${isNew(c)?' · new card':''}</span>${s.hist.length?'<button class="btn ghost" data-act="undo">Undo</button>':''}</div>
@@ -479,13 +487,15 @@ function vStudy(){
  ${s.flip?`<div class="grades">${grades}</div><p class="keys hint">Keys 1 · 2 · 3 · 4</p>`:`<button class="btn pri show" data-act="flip">Show answer</button><p class="keys hint">Space</p>`}</div>`;
 }
 function rate(g){const s=S.sess,c=S.docs.get(s.queue[0]);if(!c||!s.flip)return;
- s.hist.push({card:{...c},queue:[...s.queue],done:s.done,tally:[...s.tally]});
+ s.hist.push({card:{...c},queue:[...s.queue],learn:(s.learn||[]).map(l=>({...l})),done:s.done,tally:[...s.tally]});
  const n=sched(c,g),lapse=n.lapse;delete n.lapse;
  put({...c,...n,reps:(c.reps||0)+1,lapses:(c.lapses||0)+(lapse?1:0),first:c.first||Date.now()});
- s.queue.shift();if(n.due-Date.now()<30*MIN)s.queue.push(c.id);
+ s.queue.shift();s.learn=(s.learn||[]).filter(l=>l.id!==c.id);
+ if(n.due-Date.now()<LEARN_AHEAD)s.learn.push({id:c.id,due:n.due});
+ promote(s,false);
  s.done++;s.tally[g]++;s.flip=false;renderSide();renderMain();
 }
-function undo(){const s=S.sess,h=s&&s.hist.pop();if(!h)return;put(h.card);s.queue=h.queue;s.done=h.done;s.tally=h.tally;s.flip=true;renderSide();renderMain()}
+function undo(){const s=S.sess,h=s&&s.hist.pop();if(!h)return;put(h.card);s.queue=h.queue;s.learn=h.learn||[];s.done=h.done;s.tally=h.tally;s.flip=true;renderSide();renderMain()}
 
 /* ---------- quiz ---------- */
 const quizPool=id=>cardsOf(id).filter(c=>norm(c.back));
